@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>A Birthday Tree</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/tree.css" />
+</head>
+<body>
+  <audio id="bgm" loop preload="none"></audio>
+
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="wax-edge" x="-25%" y="-25%" width="150%" height="150%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.05 0.085" numOctaves="2" seed="9" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <canvas id="webgl"></canvas>
+
+  <section id="envelope-scene" class="scene">
+    <p class="brand-top">A BIRTHDAY LETTER</p>
+    <div class="envelope-stage">
+      <div class="envelope" id="envelope">
+        <div class="env-back"></div>
+        <div class="env-front"></div>
+        <div class="env-stamp" aria-hidden="true">
+          <span class="stamp-star">✦</span>
+          <span class="stamp-mark">24</span>
+        </div>
+        <div class="env-flap" id="env-flap"><span class="flap-shine"></span></div>
+        <div class="seal" id="seal" role="button" tabindex="0" aria-label="Open the letter">
+          <div class="seal-half seal-left"></div>
+          <div class="seal-half seal-right"></div>
+          <svg class="seal-emboss" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <path id="seal-ring" d="M 50 50 m -30 0 a 30 30 0 1 1 60 0 a 30 30 0 1 1 -60 0" />
+            </defs>
+            <circle cx="50" cy="50" r="34.5" fill="none" stroke="rgba(52,4,9,.5)" stroke-width="1.6" />
+            <circle cx="50" cy="50" r="33" fill="none" stroke="rgba(255,186,150,.22)" stroke-width="1" />
+            <circle cx="50" cy="50" r="22.5" fill="none" stroke="rgba(52,4,9,.42)" stroke-width="1.2" />
+            <circle cx="50" cy="50" r="21.5" fill="none" stroke="rgba(255,186,150,.16)" stroke-width="0.8" />
+            <text class="seal-ring-shadow" transform="translate(0.5 0.7)">
+              <textPath href="#seal-ring" startOffset="0">HAPPY BIRTHDAY · MERRY CHRISTMAS · </textPath>
+            </text>
+            <text class="seal-ring-text">
+              <textPath href="#seal-ring" startOffset="0">HAPPY BIRTHDAY · MERRY CHRISTMAS · </textPath>
+            </text>
+            <path d="M50 38.5 L53.2 45.6 L60.9 46.4 L55.1 51.6 L56.8 59.2 L50 55.3 L43.2 59.2 L44.9 51.6 L39.1 46.4 L46.8 45.6 Z"
+                  fill="rgba(56,7,11,.6)" stroke="rgba(255,196,166,.28)" stroke-width="0.8" />
+          </svg>
+        </div>
+      </div>
+      <p class="envelope-hint" id="envelope-hint">Break the seal</p>
+    </div>
+    <div class="letter" id="letter" role="button" tabindex="0" aria-label="Step inside the tree">
+      <div class="letter-inner">
+        <p class="letter-to" id="letter-to">To XXX,</p>
+        <div class="letter-body" id="letter-body"></div>
+        <p class="letter-sign" id="letter-sign"></p>
+      </div>
+    </div>
+    <p class="corner-note">A LETTER BEFORE THE TREE</p>
+    <button class="envelope-edit" id="btn-edit-envelope" type="button">EDIT THE WORDS</button>
+    <button class="envelope-music" id="btn-music-envelope" type="button" aria-pressed="false">♪ MUSIC</button>
+  </section>
+
+  <section id="tree-scene" class="scene hidden">
+    <header class="topbar">
+      <span class="brand">✦ A BIRTHDAY TREE</span>
+      <nav class="toolbar">
+        <button class="tool-btn" id="btn-edit" type="button">WORDS</button>
+        <button class="tool-btn" id="btn-photos" type="button">PHOTOS</button>
+        <button class="tool-btn" id="btn-music" type="button" aria-pressed="false"><i class="tool-dot"></i>MUSIC</button>
+      </nav>
+    </header>
+
+    <div class="hero-copy">
+      <p class="hero-date" id="hero-date">DECEMBER 25, 2026</p>
+      <h1 class="hero-title">
+        <span class="hero-title-script" id="hero-title-en">Happy Birthday,</span>
+        <em class="hero-name" id="hero-name">XXX.</em>
+      </h1>
+      <span class="hero-rule" aria-hidden="true"></span>
+      <p class="hero-sub-en" id="hero-sub-en">Every light on this tree holds a wish for you.</p>
+    </div>
+
+    <div class="tree-actions">
+      <button class="pill" id="btn-gather">GATHER</button>
+      <span class="pill-divider" aria-hidden="true"></span>
+      <button class="pill" id="btn-scatter">UNFOLD</button>
+      <p class="tree-hint" id="tree-hint">Open your palm to unfold · Close your fist to gather</p>
+    </div>
+
+    <button class="ghost-btn" id="btn-letter">READ THE LETTER</button>
+
+    <div class="error-box hidden" id="error-box"></div>
+  </section>
+
+  <div class="modal hidden" id="copy-modal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="copy-title">
+      <header class="modal-head">
+        <h2 id="copy-title">THE WORDS</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <label class="field">
+          <span>NAME</span>
+          <input id="edit-name" type="text" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>DATE</span>
+          <input id="edit-date" type="text" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>TITLE</span>
+          <input id="edit-title" type="text" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>SUBTITLE</span>
+          <input id="edit-sub-en" type="text" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>SALUTATION</span>
+          <input id="edit-letter-to" type="text" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>THE LETTER · ONE PARAGRAPH PER LINE</span>
+          <textarea id="edit-letter-body" rows="6"></textarea>
+        </label>
+        <label class="field">
+          <span>SIGNATURE</span>
+          <input id="edit-letter-sign" type="text" autocomplete="off" />
+        </label>
+      </div>
+      <footer class="modal-foot">
+        <span class="save-note" id="save-note"></span>
+        <button class="btn-primary" id="btn-save-copy" type="button">SAVE</button>
+      </footer>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="photo-modal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="photo-title">
+      <header class="modal-head">
+        <h2 id="photo-title">THE PHOTOS</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">×</button>
+      </header>
+      <div class="modal-body">
+        <p class="photo-hint">Choose one or more photos. They hang on the tree and stay in this browser only.</p>
+        <label class="upload-drop" for="photo-input">
+          <input id="photo-input" type="file" accept="image/*" multiple />
+          <span class="upload-plus">＋</span>
+          <span>CHOOSE PHOTOS</span>
+        </label>
+        <div class="photo-grid" id="photo-grid"></div>
+        <p class="photo-note" id="photo-note"></p>
+      </div>
+      <footer class="modal-foot">
+        <button class="btn-danger" id="btn-clear-photos" type="button">REMOVE ALL</button>
+      </footer>
+    </div>
+  </div>
+
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo preview">
+    <button class="lightbox-close" id="lightbox-close" type="button">CLOSE</button>
+    <img id="lightbox-img" alt="" />
+    <p class="lightbox-hint">Tap anywhere to close</p>
+  </div>
+
+  <div class="gesture-source" aria-hidden="true">
+    <video id="gesture-video" playsinline autoplay muted></video>
+  </div>
+
+  <div class="gate" id="gate">
+    <form class="gate-card" id="gate-form" autocomplete="off">
+      <p class="gate-eyebrow">A PRIVATE LETTER</p>
+      <h2 class="gate-title">For a few eyes only</h2>
+      <p class="gate-text">Enter the password to open the album</p>
+      <input class="gate-input" id="gate-input" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="none" spellcheck="false" />
+      <button class="gate-submit" id="gate-submit" type="submit">OPEN</button>
+      <p class="gate-error" id="gate-error"></p>
+    </form>
+  </div>
+
+  <div id="veil" class="veil"></div>
+  <div class="loading done" id="loading">GATHERING THE LIGHT<span class="dots"><i>.</i><i>.</i><i>.</i></span></div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/photos.js"></script>
+  <script src="js/customize.js"></script>
+  <script src="js/envelope.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/tree.js"></script>
+  <script src="js/gesture.js"></script>
+  <script src="js/secure.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
