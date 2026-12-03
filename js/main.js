@@ -307,6 +307,7 @@
       gateInput.value = "";
       startLoading();
       startMusic();
+      Gesture.prefetch();
     } catch (err) {
       gateError.textContent = "Could not verify the password · check the connection";
       console.error(err);
